@@ -20,6 +20,8 @@ export function FeedbackProvider({
   filesMsToken,
   fabBackground,
   showFab,
+  enableSurveys,
+  publicSurveyToken,
   teamsUrl,
   userName,
   userEmail,
@@ -32,6 +34,8 @@ export function FeedbackProvider({
 
   const open  = useCallback(() => widgetRef.current?.open(),  [])
   const close = useCallback(() => widgetRef.current?.close(), [])
+  const openSurveys = useCallback(() => widgetRef.current?.openSurveys(), [])
+  const openSurvey = useCallback((surveyId: string) => widgetRef.current?.openSurvey(surveyId), [])
 
   // `notifyUsers` may arrive as a NotifyUser[] or as a raw env string (JSON,
   // base64, or a mangled/escaped variant). Normalize defensively — a malformed
@@ -39,8 +43,8 @@ export function FeedbackProvider({
   const safeNotifyUsers = useMemo(() => parseNotifyUsers(notifyUsers as unknown), [notifyUsers])
 
   const value = useMemo<FeedbackContextValue>(
-    () => ({ open, close, isOpen, isCapturing }),
-    [open, close, isOpen, isCapturing],
+    () => ({ open, close, isOpen, isCapturing, openSurveys, openSurvey }),
+    [open, close, isOpen, isCapturing, openSurveys, openSurvey],
   )
 
   return (
@@ -56,6 +60,8 @@ export function FeedbackProvider({
           filesMsToken={filesMsToken}
           fabBackground={fabBackground}
           showFab={showFab}
+          enableSurveys={enableSurveys}
+          publicSurveyToken={publicSurveyToken}
           teamsUrl={teamsUrl}
           userName={userName}
           userEmail={userEmail}

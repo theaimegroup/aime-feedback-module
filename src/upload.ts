@@ -13,10 +13,9 @@ export async function uploadImage(
   signal?: AbortSignal,
 ): Promise<UploadedImage | null> {
   try {
-    const file = typeof source === 'string' ? null : source
-    const blob = file ?? (await fetch(source).then((r) => r.blob()))
-    const name = file?.name || 'screenshot.png'
-    const type = file?.type || 'image/png'
+    const blob = typeof source === 'string' ? await fetch(source).then((r) => r.blob()) : source
+    const name = typeof source === 'string' ? 'screenshot.png' : source.name
+    const type = typeof source === 'string' ? 'image/png' : source.type
 
     const form = new FormData()
     form.append('file', blob, name)
