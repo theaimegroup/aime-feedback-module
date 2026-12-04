@@ -77,7 +77,7 @@ Both `FeedbackProvider` and `FeedbackWidget` accept the same props (provider als
 | `filesMsToken` | `string` | ✓ | Bearer token for image uploads |
 | `fabBackground` | `string` |  | Any CSS `background` value (color, gradient). Defaults to built-in purple gradient. |
 | `showFab` | `boolean` |  | Render the built-in floating action button. Set to `false` to drive the widget entirely via `useFeedback()`. Defaults to `true`. |
-| `enableSurveys` | `boolean` |  | Show the Fill Survey entry in the FAB menu. Defaults to `true` when a valid projects token is present. |
+| `enableSurveys` | `boolean` | `false` | Show the Fill Survey entry in the FAB menu. Set explicitly to opt in. |
 | `publicSurveyToken` | `string` |  | Signed public survey token. Enables Fill Survey without project credentials, for participants without accounts. |
 | `teamsUrl` | `string` |  | URL of your AIME teams app (e.g. `https://teams.aime.works`). When set, the modal header renders a "View in Teams" link that deep-links to the project's feedback inbox. |
 | `userName` | `string` |  | Name of the logged-in user. Pre-fills the "Your name" field in the feedback form on open. |

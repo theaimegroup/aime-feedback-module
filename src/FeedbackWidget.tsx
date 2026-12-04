@@ -429,7 +429,7 @@ const FAB_DEFAULT_SHADOW = '0 4px 20px rgba(69,64,232,0.5)'
 const FAB_CUSTOM_SHADOW = '0 4px 20px rgba(0,0,0,0.4)'
 
 export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function FeedbackWidget(
-  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, enableSurveys = true, publicSurveyToken, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
+  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, enableSurveys = false, publicSurveyToken, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
   ref,
 ) {
   const [open, setOpen] = useState(false)
