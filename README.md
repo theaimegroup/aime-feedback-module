@@ -77,6 +77,8 @@ Both `FeedbackProvider` and `FeedbackWidget` accept the same props (provider als
 | `filesMsToken` | `string` | ✓ | Bearer token for image uploads |
 | `fabBackground` | `string` |  | Any CSS `background` value (color, gradient). Defaults to built-in purple gradient. |
 | `showFab` | `boolean` |  | Render the built-in floating action button. Set to `false` to drive the widget entirely via `useFeedback()`. Defaults to `true`. |
+| `enableSurveys` | `boolean` | `false` | Show the Fill Survey entry in the FAB menu. Set explicitly to opt in. |
+| `publicSurveyToken` | `string` |  | Signed public survey token. Enables Fill Survey without project credentials, for participants without accounts. |
 | `teamsUrl` | `string` |  | URL of your AIME teams app (e.g. `https://teams.aime.works`). When set, the modal header renders a "View in Teams" link that deep-links to the project's feedback inbox. |
 | `userName` | `string` |  | Name of the logged-in user. Pre-fills the "Your name" field in the feedback form on open. |
 | `userEmail` | `string` |  | Submitter's email from your app's session. When set, the email field is pre-filled and "Notify me when resolved" is pre-checked. |
@@ -136,6 +138,14 @@ function ReportBugButton() {
 | `close` | `() => void` | Closes the modal |
 | `isOpen` | `boolean` | Whether the modal is currently open |
 | `isCapturing` | `boolean` | Whether a screenshot capture is in progress |
+| `openSurveys` | `() => void` | Opens the live survey picker |
+| `openSurvey` | `(surveyId: string) => void` | Opens one live survey by id |
+
+### Public survey mode
+
+Pass `publicSurveyToken` to let participants without AIME accounts answer one survey. The widget hides feedback capture when project credentials are absent and opens that survey directly through `/surveys/public/{tok}`. Treat the token as a credential: it is a signed, expiring survey link, not a project token.
+
+Authenticated survey mode sends a stable per-browser participant key. Hosts that pass a shared project or service token therefore collect one response per participant instead of every respondent colliding on the token's user id. Hosts with a real end-user token can omit it and keep per-user dedupe.
 
 > Calling `useFeedback()` outside a `<FeedbackProvider>` throws.
 

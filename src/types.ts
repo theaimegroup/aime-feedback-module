@@ -65,6 +65,10 @@ export interface FeedbackProviderProps {
   fabBackground?: string
   /** Render the built-in floating action button. Set to `false` if you'll trigger the widget from a custom UI via `useFeedback()`. Defaults to `true`. */
   showFab?: boolean
+  /** Show the Fill Survey menu entry. Defaults to true when a projects token is present. */
+  enableSurveys?: boolean
+  /** Signed public survey token. When set, the widget can answer that survey without a project login. */
+  publicSurveyToken?: string
   /** Optional URL of the AIME teams app (e.g. `https://teams.aime.works`). When provided, the modal header renders an "AIME Teams" link that deep-links to the project's feedback inbox. An env badge (DEV/BETA) is auto-derived from this URL. */
   teamsUrl?: string
   /** Name shown as the comment author when the user submits feedback with annotations */
@@ -93,9 +97,15 @@ export interface FeedbackContextValue {
   isOpen: boolean
   /** Whether a screenshot capture is in progress. */
   isCapturing: boolean
+  /** Open the live survey picker. */
+  openSurveys: () => void
+  /** Open one live survey by id. */
+  openSurvey: (surveyId: string) => void
 }
 
 export interface FeedbackWidgetHandle {
   open: () => void
   close: () => void
+  openSurveys: () => void
+  openSurvey: (surveyId: string) => void
 }

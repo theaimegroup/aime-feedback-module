@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-04
+
+### Changed
+- **Surveys are opt-in.** `enableSurveys` now defaults to `false`; hosts must enable it explicitly.
+
+## [0.5.0] - 2026-12-04
+
+### Added
+- **Fill Survey in the FAB menu.** Users can answer live surveys and questionnaires without leaving the preview. Includes the survey picker, persisted drafts, skip logic, required validation and the thank-you state.
+- **All survey question types.** NPS, scale, rating, True / False, single choice, checkboxes, dropdown, ranking, text, date and time. Ranking stores a real ordered answer.
+- **Programmatic survey access.** `useFeedback()` and the widget handle expose `openSurveys()` and `openSurvey(surveyId)`. `enableSurveys={false}` hides the menu entry.
+- **Anonymous survey mode.** `publicSurveyToken` lets participants without accounts answer a signed public survey without project credentials.
+- **Shared-token safety.** Authenticated survey submissions send a stable per-browser participant key so shared service tokens do not collapse all respondents into one identity.
+
+
 ## [0.4.1] - 2026-11-27
 
 ### Changed

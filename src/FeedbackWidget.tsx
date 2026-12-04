@@ -8,6 +8,7 @@ import { deleteDraftScreenshot, getDraftScreenshot, saveDraftScreenshot } from '
 import { uploadImage } from './upload'
 import { AIME_LOGO_DATA_URL } from './logo'
 import { FONT_STACK, INTER_FONT_STYLESHEET_URL } from './fonts'
+import { FillSurveyDialog } from './FillSurveyDialog'
 
 interface Props {
   projectId: string
@@ -21,6 +22,10 @@ interface Props {
   fabBackground?: string
   /** Render the built-in floating action button. Defaults to `true`. */
   showFab?: boolean
+  /** Show the Fill Survey menu entry. Defaults to true when a projects token is present. */
+  enableSurveys?: boolean
+  /** Signed public survey token. Allows the Fill Survey flow without project credentials. */
+  publicSurveyToken?: string
   /** Optional teams app URL — when provided, renders an "AIME Teams" link in the modal header. An env badge (DEV/BETA) is auto-derived from this URL. */
   teamsUrl?: string
   /** Name shown as the author on annotation comments. Defaults to "Anonymous". */
@@ -424,7 +429,7 @@ const FAB_DEFAULT_SHADOW = '0 4px 20px rgba(69,64,232,0.5)'
 const FAB_CUSTOM_SHADOW = '0 4px 20px rgba(0,0,0,0.4)'
 
 export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function FeedbackWidget(
-  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
+  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, enableSurveys = false, publicSurveyToken, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
   ref,
 ) {
   const [open, setOpen] = useState(false)
@@ -432,6 +437,8 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
   const isMobile = viewportW < MOBILE_BREAKPOINT
   const isStacked = viewportW < STACK_BREAKPOINT
   const [menuOpen, setMenuOpen] = useState(false)
+  const [surveysOpen, setSurveysOpen] = useState(false)
+  const [initialSurveyId, setInitialSurveyId] = useState<string | null>(null)
   const [fabHidden, setFabHidden] = useState<boolean>(() => {
     try { return localStorage.getItem(FAB_HIDDEN_LS_KEY) === '1' } catch { return false }
   })
@@ -488,13 +495,17 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
   // Disabled when a required credential is missing or still a placeholder.
   // Null-safe: a generated app may pass `undefined` from an unset env var, and
   // that must not throw.
-  const isDisabled =
+  // Feedback needs project credentials. Surveys can also run from a signed public token
+  // alone, which is how previews support participants without accounts.
+  const feedbackDisabled =
     !projectId ||
     !projectsMsToken ||
     !filesMsToken ||
     projectId.startsWith('__') ||
     projectsMsToken.startsWith('__') ||
     filesMsToken.startsWith('__')
+  const publicSurveyEnabled = !!publicSurveyToken && !publicSurveyToken.startsWith('__')
+  const surveysEnabled = enableSurveys && (publicSurveyEnabled || !feedbackDisabled)
 
   // Persist + reveal the FAB. Triggering the widget always brings the FAB back.
   const revealFab = useCallback(() => {
@@ -726,7 +737,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
   }, [])
 
   const openWidgetDirect = useCallback(() => {
-    if (capturing || open || isDisabled) return
+    if (capturing || open || feedbackDisabled) return
     setMenuOpen(false)
     revealFab()
     setScreenshot(null)
@@ -744,10 +755,10 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     setError(null)
     setSuccess(false)
     setTicket(null)
-  }, [capturing, open, isDisabled, revealFab, seedFreshForm, clearExtraImages])
+  }, [capturing, open, feedbackDisabled, revealFab, seedFreshForm, clearExtraImages])
 
   const openWidget = useCallback(async () => {
-    if (capturing || open || isDisabled) return
+    if (capturing || open || feedbackDisabled) return
     setMenuOpen(false)
     revealFab()
     setCapturing(true)
@@ -774,10 +785,10 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     setError(null)
     setSuccess(false)
     setTicket(null)
-  }, [capturing, open, isDisabled, clearExtraImages, seedFreshForm])
+  }, [capturing, open, feedbackDisabled, clearExtraImages, seedFreshForm])
 
   const openDraft = useCallback(async () => {
-    if (capturing || open || isDisabled) return
+    if (capturing || open || feedbackDisabled) return
     setMenuOpen(false)
     revealFab()
     const restored = await loadDraft()
@@ -790,7 +801,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     setError(null)
     setSuccess(false)
     setTicket(null)
-  }, [capturing, open, isDisabled, revealFab, loadDraft, openWidgetDirect, clearExtraImages])
+  }, [capturing, open, feedbackDisabled, revealFab, loadDraft, openWidgetDirect, clearExtraImages])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -895,6 +906,8 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     submitControllerRef.current = null
     setSubmitting(false)
     setOpen(false)
+    setSurveysOpen(false)
+    setInitialSurveyId(null)
     setScreenshot(null)
     setSuccess(false)
     setTicket(null)
@@ -945,7 +958,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     }
   }, [open, close])
 
-  useEffect(() => { onOpenChange?.(open) }, [open, onOpenChange])
+  useEffect(() => { onOpenChange?.(open || surveysOpen) }, [open, surveysOpen, onOpenChange])
   useEffect(() => { onCapturingChange?.(capturing) }, [capturing, onCapturingChange])
 
   // Load Inter once per page. Hosts that already ship Inter reuse the same
@@ -982,7 +995,19 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     }
   }, [open])
 
-  useImperativeHandle(ref, () => ({ open: openWidget, close }), [openWidget, close])
+  const openSurveys = useCallback(() => {
+    setMenuOpen(false)
+    setInitialSurveyId(null)
+    setSurveysOpen(true)
+  }, [])
+
+  const openSurvey = useCallback((surveyId: string) => {
+    setMenuOpen(false)
+    setInitialSurveyId(surveyId)
+    setSurveysOpen(true)
+  }, [])
+
+  useImperativeHandle(ref, () => ({ open: openWidget, close, openSurveys, openSurvey }), [openWidget, close, openSurveys, openSurvey])
 
   const handleSubmit = async () => {
     const emailOk = !form.notifyOnResolve || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.submitterEmail)
@@ -1062,7 +1087,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     }
   }
 
-  if (isDisabled) return null
+  if (feedbackDisabled && !surveysEnabled) return null
 
   const inputStyle: React.CSSProperties = {
     width: '100%', background: 'rgba(255,255,255,0.06)',
@@ -1146,18 +1171,33 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
               fontFamily: FONT_STACK,
             }}
           >
-            <FabMenuItem
-              label="Capture Feedback"
-              hint="with screenshot"
-              onClick={() => openWidget()}
-              icon={<><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></>}
-            />
-            <FabMenuItem
-              label="Capture without screenshot"
-              onClick={() => openWidgetDirect()}
-              icon={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />}
-            />
-            {hasDraft && (
+            {!feedbackDisabled && (
+              <>
+                <FabMenuItem
+                  label="Capture Feedback"
+                  hint="with screenshot"
+                  onClick={() => openWidget()}
+                  icon={<><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></>}
+                />
+                <FabMenuItem
+                  label="Capture without screenshot"
+                  onClick={() => openWidgetDirect()}
+                  icon={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />}
+                />
+              </>
+            )}
+            {surveysEnabled && (
+              <>
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 6px' }} />
+                <FabMenuItem
+                  label="Fill Survey"
+                  hint="answer a survey"
+                  onClick={openSurveys}
+                  icon={<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></>}
+                />
+              </>
+            )}
+            {!feedbackDisabled && hasDraft && (
               <FabMenuItem
                 label="Continue draft"
                 hint="saved locally"
@@ -1882,6 +1922,15 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
         </div>,
         document.body,
       )}
+      <FillSurveyDialog
+        open={surveysOpen}
+        projectId={projectId}
+        projectsMsBaseUrl={projectsMsBaseUrl}
+        projectsMsToken={projectsMsToken}
+        publicSurveyToken={publicSurveyToken}
+        initialSurveyId={initialSurveyId}
+        onClose={() => { setSurveysOpen(false); setInitialSurveyId(null) }}
+      />
     </>
   )
 })
