@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [Unreleased]
+
+## [0.5.1] - 2026-12-04
+
+### Changed
+- **Surveys are opt-in.** `enableSurveys` now defaults to `false`; hosts must enable it explicitly.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
