@@ -22,6 +22,7 @@ export function FeedbackProvider({
   showFab,
   enableSurveys,
   publicSurveyToken,
+  roadmapDefaultTags,
   teamsUrl,
   userName,
   userEmail,
@@ -36,6 +37,7 @@ export function FeedbackProvider({
   const close = useCallback(() => widgetRef.current?.close(), [])
   const openSurveys = useCallback(() => widgetRef.current?.openSurveys(), [])
   const openSurvey = useCallback((surveyId: string) => widgetRef.current?.openSurvey(surveyId), [])
+  const openRoadmapIdea = useCallback(() => widgetRef.current?.openRoadmapIdea(), [])
 
   // `notifyUsers` may arrive as a NotifyUser[] or as a raw env string (JSON,
   // base64, or a mangled/escaped variant). Normalize defensively — a malformed
@@ -43,8 +45,8 @@ export function FeedbackProvider({
   const safeNotifyUsers = useMemo(() => parseNotifyUsers(notifyUsers as unknown), [notifyUsers])
 
   const value = useMemo<FeedbackContextValue>(
-    () => ({ open, close, isOpen, isCapturing, openSurveys, openSurvey }),
-    [open, close, isOpen, isCapturing, openSurveys, openSurvey],
+    () => ({ open, close, isOpen, isCapturing, openSurveys, openSurvey, openRoadmapIdea }),
+    [open, close, isOpen, isCapturing, openSurveys, openSurvey, openRoadmapIdea],
   )
 
   return (
@@ -62,6 +64,7 @@ export function FeedbackProvider({
           showFab={showFab}
           enableSurveys={enableSurveys}
           publicSurveyToken={publicSurveyToken}
+          roadmapDefaultTags={roadmapDefaultTags}
           teamsUrl={teamsUrl}
           userName={userName}
           userEmail={userEmail}

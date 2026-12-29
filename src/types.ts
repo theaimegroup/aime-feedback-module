@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type FeedbackType = 'bug' | 'feature_request' | 'improvement' | 'question'
+export type FeedbackType = 'bug' | 'feature_request' | 'improvement' | 'question' | 'roadmap_idea'
 export type FeedbackPriority = 'low' | 'medium' | 'high' | 'critical'
 export type FeedbackStatus = 'new' | 'triaged' | 'in_progress' | 'resolved' | 'closed'
 
@@ -47,6 +47,7 @@ export interface FeedbackPayload {
   teams_url?: string
   /** Stable client-generated idempotency key for safe retries. */
   client_submission_id?: string
+  roadmap_column_id?: string
 }
 
 export interface FeedbackSubmission {
@@ -54,6 +55,7 @@ export interface FeedbackSubmission {
   feedbackNumber?: number
   status?: FeedbackStatus
   statusUrl?: string
+  roadmapTaskId?: string
 }
 
 export interface FeedbackProviderProps {
@@ -69,6 +71,8 @@ export interface FeedbackProviderProps {
   enableSurveys?: boolean
   /** Signed public survey token. When set, the widget can answer that survey without a project login. */
   publicSurveyToken?: string
+  /** Default tags applied to FAB roadmap-idea submissions. Defaults to ["idea", "roadmap"]. */
+  roadmapDefaultTags?: string[]
   /** Optional URL of the AIME teams app (e.g. `https://teams.aime.works`). When provided, the modal header renders an "AIME Teams" link that deep-links to the project's feedback inbox. An env badge (DEV/BETA) is auto-derived from this URL. */
   teamsUrl?: string
   /** Name shown as the comment author when the user submits feedback with annotations */
@@ -101,6 +105,8 @@ export interface FeedbackContextValue {
   openSurveys: () => void
   /** Open one live survey by id. */
   openSurvey: (surveyId: string) => void
+  /** Open the separate product-roadmap idea form. */
+  openRoadmapIdea: () => void
 }
 
 export interface FeedbackWidgetHandle {
@@ -108,4 +114,5 @@ export interface FeedbackWidgetHandle {
   close: () => void
   openSurveys: () => void
   openSurvey: (surveyId: string) => void
+  openRoadmapIdea: () => void
 }

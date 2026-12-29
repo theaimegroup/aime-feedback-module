@@ -9,6 +9,7 @@ import { uploadImage } from './upload'
 import { AIME_LOGO_DATA_URL } from './logo'
 import { FONT_STACK, INTER_FONT_STYLESHEET_URL } from './fonts'
 import { FillSurveyDialog } from './FillSurveyDialog'
+import { RoadmapIdeaModal } from './RoadmapIdeaModal'
 
 interface Props {
   projectId: string
@@ -26,6 +27,8 @@ interface Props {
   enableSurveys?: boolean
   /** Signed public survey token. Allows the Fill Survey flow without project credentials. */
   publicSurveyToken?: string
+  /** Default tags applied to FAB roadmap-idea submissions. Defaults to ["idea", "roadmap"]. */
+  roadmapDefaultTags?: string[]
   /** Optional teams app URL — when provided, renders an "AIME Teams" link in the modal header. An env badge (DEV/BETA) is auto-derived from this URL. */
   teamsUrl?: string
   /** Name shown as the author on annotation comments. Defaults to "Anonymous". */
@@ -249,6 +252,7 @@ const TYPE_COLORS: Record<FeedbackType, string> = {
   feature_request: '#3b82f6',
   improvement: '#22c55e',
   question: '#a855f7',
+  roadmap_idea: '#f59e0b',
 }
 
 const PRIORITIES: FeedbackPriority[] = ['low', 'medium', 'high', 'critical']
@@ -429,7 +433,7 @@ const FAB_DEFAULT_SHADOW = '0 4px 20px rgba(69,64,232,0.5)'
 const FAB_CUSTOM_SHADOW = '0 4px 20px rgba(0,0,0,0.4)'
 
 export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function FeedbackWidget(
-  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, enableSurveys = false, publicSurveyToken, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
+  { projectId, projectsMsToken, projectsMsBaseUrl, filesMsApiBaseUrl, filesMsToken, fabBackground, showFab = true, enableSurveys = false, publicSurveyToken, roadmapDefaultTags, teamsUrl, userName, userEmail, notifyUsers, onOpenChange, onCapturingChange },
   ref,
 ) {
   const [open, setOpen] = useState(false)
@@ -439,6 +443,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
   const [menuOpen, setMenuOpen] = useState(false)
   const [surveysOpen, setSurveysOpen] = useState(false)
   const [initialSurveyId, setInitialSurveyId] = useState<string | null>(null)
+  const [roadmapOpen, setRoadmapOpen] = useState(false)
   const [fabHidden, setFabHidden] = useState<boolean>(() => {
     try { return localStorage.getItem(FAB_HIDDEN_LS_KEY) === '1' } catch { return false }
   })
@@ -908,6 +913,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     setOpen(false)
     setSurveysOpen(false)
     setInitialSurveyId(null)
+    setRoadmapOpen(false)
     setScreenshot(null)
     setSuccess(false)
     setTicket(null)
@@ -958,7 +964,7 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     }
   }, [open, close])
 
-  useEffect(() => { onOpenChange?.(open || surveysOpen) }, [open, surveysOpen, onOpenChange])
+  useEffect(() => { onOpenChange?.(open || surveysOpen || roadmapOpen) }, [open, surveysOpen, roadmapOpen, onOpenChange])
   useEffect(() => { onCapturingChange?.(capturing) }, [capturing, onCapturingChange])
 
   // Load Inter once per page. Hosts that already ship Inter reuse the same
@@ -1007,7 +1013,16 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
     setSurveysOpen(true)
   }, [])
 
-  useImperativeHandle(ref, () => ({ open: openWidget, close, openSurveys, openSurvey }), [openWidget, close, openSurveys, openSurvey])
+  const openRoadmapIdea = useCallback(() => {
+    if (capturing || feedbackDisabled) return
+    setMenuOpen(false)
+    revealFab()
+    setSurveysOpen(false)
+    setInitialSurveyId(null)
+    setRoadmapOpen(true)
+  }, [capturing, feedbackDisabled, revealFab])
+
+  useImperativeHandle(ref, () => ({ open: openWidget, close, openSurveys, openSurvey, openRoadmapIdea }), [openWidget, close, openSurveys, openSurvey, openRoadmapIdea])
 
   const handleSubmit = async () => {
     const emailOk = !form.notifyOnResolve || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.submitterEmail)
@@ -1183,6 +1198,12 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
                   label="Capture without screenshot"
                   onClick={() => openWidgetDirect()}
                   icon={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />}
+                />
+                <FabMenuItem
+                  label="Add Roadmap Idea"
+                  hint="product roadmap"
+                  onClick={openRoadmapIdea}
+                  icon={<><path d="M9 18h6" /><path d="M10 22h4" /><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" /></>}
                 />
               </>
             )}
@@ -1930,6 +1951,17 @@ export const FeedbackWidget = forwardRef<FeedbackWidgetHandle, Props>(function F
         publicSurveyToken={publicSurveyToken}
         initialSurveyId={initialSurveyId}
         onClose={() => { setSurveysOpen(false); setInitialSurveyId(null) }}
+      />
+      <RoadmapIdeaModal
+        open={roadmapOpen}
+        onClose={() => setRoadmapOpen(false)}
+        projectId={projectId}
+        projectsMsBaseUrl={projectsMsBaseUrl}
+        projectsMsToken={projectsMsToken}
+        teamsUrl={teamsUrl}
+        userName={userName}
+        userEmail={userEmail}
+        defaultTags={roadmapDefaultTags}
       />
     </>
   )

@@ -43,13 +43,14 @@ export async function submitFeedback(
     if (res.ok) {
       try {
         const json = (await res.json()) as {
-          data?: { _id?: string; feedback_number?: number; status?: FeedbackStatus; status_url?: string }
+          data?: { _id?: string; feedback_number?: number; status?: FeedbackStatus; status_url?: string; roadmap_task_id?: string }
         }
         return {
           id: json.data?._id,
           feedbackNumber: json.data?.feedback_number,
           status: json.data?.status,
           statusUrl: json.data?.status_url,
+          roadmapTaskId: json.data?.roadmap_task_id,
         }
       } catch {
         return {}
